@@ -23,3 +23,8 @@
 
 ## 게임 수정
 `index.html` 한 파일에 게임 로직·연출·음악이 모두 들어 있습니다. 수정 후 `app/src/main/assets/www/index.html`을 고친 뒤 푸시하면 새 APK가 자동으로 만들어집니다.
+
+## 크레딧
+- 3D 캐릭터 모델 `Soldier.glb`, `Xbot.glb`: three.js 공식 예제 에셋(Mixamo 캐릭터·애니메이션)
+- 렌더링: three.js r128 (MIT)
+- 폰트: Orbitron (SIL OFL)
