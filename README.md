@@ -34,5 +34,6 @@
 
 ## 크레딧
 - 3D 캐릭터 모델 `Soldier`, `Michelle`, `Xbot`: three.js 공식 예제 에셋(Mixamo 캐릭터·애니메이션)
+- 효과음 녹음 소스: Kenney (kenney.nl) RPG Audio·Sci-Fi Sounds, qubodup Impact — 모두 CC0 (OpenGameArt.org)
 - 렌더링: three.js r128 (MIT)
 - 폰트: Orbitron (SIL OFL)

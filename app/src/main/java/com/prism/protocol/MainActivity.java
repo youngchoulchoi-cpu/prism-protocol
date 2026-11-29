@@ -12,6 +12,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.Settings;
 import android.view.Display;
 import android.view.View;
@@ -68,6 +71,32 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface public String version() { return versionName(); }
         @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> MainActivity.this.checkUpdate(true)); }
+        /** 4D 햅틱: 세기(1~255) 조절 진동 */
+        @JavascriptInterface public void vibrate(int ms, int amp) { vib(new long[]{0, Math.max(1, ms)}, new int[]{0, clampAmp(amp)}); }
+        /** 패턴 진동: "대기,진동,대기,진동..." (ms) */
+        @JavascriptInterface public void pattern(String csv, int amp) {
+            try {
+                String[] p = csv.split(",");
+                long[] t = new long[p.length]; int[] a = new int[p.length];
+                for (int i = 0; i < p.length; i++) { t[i] = Long.parseLong(p[i].trim()); a[i] = (i % 2 == 1) ? clampAmp(amp) : 0; }
+                vib(t, a);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private static int clampAmp(int a) { return Math.max(1, Math.min(255, a)); }
+
+    private void vib(long[] timings, int[] amps) {
+        try {
+            Vibrator v;
+            if (Build.VERSION.SDK_INT >= 31) v = ((VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator();
+            else v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (v.hasAmplitudeControl()) v.vibrate(VibrationEffect.createWaveform(timings, amps, -1));
+                else v.vibrate(VibrationEffect.createWaveform(timings, -1));
+            } else v.vibrate(timings, -1);
+        } catch (Exception ignored) {}
     }
 
     private String versionName() {
