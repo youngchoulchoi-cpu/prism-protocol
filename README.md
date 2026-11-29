@@ -33,6 +33,6 @@
   - 이 키는 편의를 위해 저장소에 포함돼 있습니다. 공개 배포 전에는 GitHub Secrets로 옮기는 것을 권장합니다.
 
 ## 크레딧
-- 3D 캐릭터 모델 `Soldier.glb`, `Xbot.glb`: three.js 공식 예제 에셋(Mixamo 캐릭터·애니메이션)
+- 3D 캐릭터 모델 `Soldier`, `Michelle`, `Xbot`: three.js 공식 예제 에셋(Mixamo 캐릭터·애니메이션)
 - 렌더링: three.js r128 (MIT)
 - 폰트: Orbitron (SIL OFL)
