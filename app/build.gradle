@@ -1,4 +1,8 @@
 plugins { id 'com.android.application' }
+
+// 버전 코드는 GitHub Actions 실행 번호(-Pvc)로 자동 증가
+def vc = (project.findProperty('vc') ?: '1').toString().toInteger()
+
 android {
     namespace 'com.prism.protocol'
     compileSdk 34
@@ -6,10 +10,22 @@ android {
         applicationId 'com.prism.protocol'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode vc
+        versionName "1.0.${vc}"
     }
-    buildTypes { release { minifyEnabled false } }
+    // 고정 서명 키: 모든 빌드가 같은 서명이어야 기존 앱 위에 업데이트 설치가 가능
+    signingConfigs {
+        prism {
+            storeFile file('prism-release.jks')
+            storePassword 'prismprotocol'
+            keyAlias 'prism'
+            keyPassword 'prismprotocol'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.prism }
+        release { signingConfig signingConfigs.prism; minifyEnabled false }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     aaptOptions { noCompress 'woff2' }
 }

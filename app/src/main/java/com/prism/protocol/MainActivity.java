@@ -1,18 +1,43 @@
 package com.prism.protocol;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
 import android.view.Display;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
+    private static final String RELEASE_API =
+        "https://api.github.com/repos/youngchoulchoi-cpu/prism-protocol/releases/latest";
+    private static final String APK_MIME = "application/vnd.android.package-archive";
+
     private WebView web;
+    private long downloadId = -1;
+    private BroadcastReceiver downloadReceiver;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -20,6 +45,7 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        preferHighRefreshRate();
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
@@ -31,11 +57,114 @@ public class MainActivity extends Activity {
         // 로컬 3D 모델(glTF) 로딩 허용
         s.setAllowFileAccessFromFileURLs(true);
         s.setAllowUniversalAccessFromFileURLs(true);
-        preferHighRefreshRate();
+        web.addJavascriptInterface(new Bridge(), "PrismApp");
         setContentView(web);
         web.loadUrl("file:///android_asset/www/index.html");
+
+        checkUpdate(false);
     }
 
+    /** 게임(JS)에서 호출: PrismApp.version(), PrismApp.checkUpdate() */
+    private class Bridge {
+        @JavascriptInterface public String version() { return versionName(); }
+        @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> MainActivity.this.checkUpdate(true)); }
+    }
+
+    private String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
+    }
+
+    private int versionCode() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+    }
+
+    // ---------- 업데이트 ----------
+    private void checkUpdate(final boolean manual) {
+        if (manual) toast("업데이트 확인 중…");
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(RELEASE_API).openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                JSONObject j = new JSONObject(readAll(c.getInputStream()));
+                String tag = j.getString("tag_name");                     // 예: v1.0.12
+                int latest = Integer.parseInt(tag.substring(tag.lastIndexOf('.') + 1).replaceAll("\\D", ""));
+                String apkUrl = null;
+                JSONArray assets = j.getJSONArray("assets");
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    if (a.getString("name").endsWith(".apk")) apkUrl = a.getString("browser_download_url");
+                }
+                final String url = apkUrl, notes = j.optString("body", "").trim();
+                if (latest > versionCode() && url != null) runOnUiThread(() -> askUpdate(tag, notes, url));
+                else if (manual) runOnUiThread(() -> toast("최신 버전입니다 (v" + versionName() + ")"));
+            } catch (Exception e) {
+                if (manual) runOnUiThread(() -> toast("업데이트를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요."));
+            }
+        }).start();
+    }
+
+    private void askUpdate(String tag, String notes, String url) {
+        if (isFinishing()) return;
+        String msg = "현재 v" + versionName() + " → 새 버전 " + tag + "\n\n" + (notes.length() > 600 ? notes.substring(0, 600) + "…" : notes);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("새 업데이트가 있습니다")
+            .setMessage(msg)
+            .setPositiveButton("지금 업데이트", (d, w) -> download(url, tag))
+            .setNegativeButton("나중에", null)
+            .show();
+    }
+
+    private void download(String url, String tag) {
+        DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+        r.setTitle("프리즘 프로토콜 " + tag);
+        r.setDescription("업데이트 내려받는 중");
+        r.setMimeType(APK_MIME);
+        r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        r.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "PrismProtocol-" + tag + ".apk");
+        downloadId = dm.enqueue(r);
+        toast("업데이트를 내려받는 중입니다. 완료되면 설치 화면이 열립니다.");
+
+        if (downloadReceiver == null) {
+            downloadReceiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context ctx, Intent i) {
+                    if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) == downloadId) install(dm, downloadId);
+                }
+            };
+            IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadReceiver, f, Context.RECEIVER_EXPORTED);
+            else registerReceiver(downloadReceiver, f);
+        }
+    }
+
+    private void install(DownloadManager dm, long id) {
+        Uri uri = dm.getUriForDownloadedFile(id);
+        if (uri == null) { toast("다운로드에 실패했습니다. 다시 시도해 주세요."); return; }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            toast("'이 출처의 앱 설치 허용'을 켠 뒤 다시 업데이트해 주세요.");
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(uri, APK_MIME);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        int n;
+        while ((n = in.read(b)) > 0) o.write(b, 0, n);
+        in.close();
+        return o.toString("UTF-8");
+    }
+
+    private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+
+    // ---------- 화면 ----------
     // 기기가 지원하는 가장 높은 주사율(90/120Hz 등)로 화면 갱신 요청
     private void preferHighRefreshRate() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
@@ -61,4 +190,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+
+    @Override
+    protected void onDestroy() {
+        if (downloadReceiver != null) { try { unregisterReceiver(downloadReceiver); } catch (Exception ignored) {} }
+        super.onDestroy();
+    }
 }

@@ -140,6 +140,7 @@ body[data-s=story] #story{display:block}
 #result{place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,rgba(5,5,12,.2),rgba(5,5,12,.9))}
 .rrow{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;margin:0 0 8px;text-align:left;background:rgba(14,18,36,.9);box-shadow:inset 3px 0 0 var(--c)}
 .rrow b{color:var(--c);font-weight:900}.rrow span{font:700 14px Orbitron,sans-serif}.rrow em{font-style:normal;font-size:14px}.rrow strong{color:#ffd166}.rrow i{grid-column:1/-1;font-style:normal;font-weight:900;font-size:13px;color:#ffd166;text-shadow:0 0 10px #ffb020}
+.verRow{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;font:600 12px Orbitron,sans-serif;color:var(--mut)}.verRow.sm{justify-content:flex-start;margin:0 0 8px}
 #result .btns{display:flex;gap:8px;justify-content:center;margin-top:12px}#result .btn{flex:1;max-width:220px}
 </style>
 </head>
@@ -172,9 +173,11 @@ body[data-s=story] #story{display:block}
     <li>화면 드래그 = 회전 · 두 손가락 = 줌 · 두 번 탭 = 시점 초기화</li>
   </ul>
   <button class="btn pri" id="start">작전 개시</button>
+  <div class="verRow"><span id="ver"></span><button class="ib" id="updBtn" hidden>업데이트 확인</button></div>
 </div></div>
 <div class="scr" id="map"><div class="sheet">
   <div class="shd"><h2>작전 지도</h2><button class="btn sec" id="toSquad">분대 관리</button></div>
+  <div class="verRow sm"><span id="ver2"></span><button class="ib" id="updBtn2" hidden>업데이트 확인</button></div>
   <div id="mapSq"></div>
   <div id="stages"></div>
 </div></div>
@@ -880,6 +883,8 @@ function loop(now){
 
 /* ================= BOOT ================= */
 $('#start').onclick=()=>{audioInit();A.int=0;goMap()};
+{const app=window.PrismApp;let v='웹 버전';try{if(app)v='v'+app.version()}catch(e){}$('#ver').textContent=v;$('#ver2').textContent=v;
+ if(app)['#updBtn','#updBtn2'].forEach(id=>{const b=$(id);b.hidden=false;b.onclick=()=>{SF.ui();try{app.checkUpdate()}catch(e){}}})}
 document.body.dataset.s='loading';layout();requestAnimationFrame(loop);
 (function boot(){const L=new THREE.GLTFLoader(),prog={},upd=()=>{let a=0,b=0;for(const k in prog){a+=prog[k][0];b+=prog[k][1]||1}$('#ldBar').style.width=(b?a/b*100:0)+'%'};
   const ld=(f,k)=>new Promise((res,rej)=>L.load(f,g=>{ASSET[k]=g;res()},e=>{prog[k]=[e.loaded,e.total];upd()},rej));
