@@ -884,7 +884,7 @@ document.body.dataset.s='loading';layout();requestAnimationFrame(loop);
 (function boot(){const L=new THREE.GLTFLoader(),prog={},upd=()=>{let a=0,b=0;for(const k in prog){a+=prog[k][0];b+=prog[k][1]||1}$('#ldBar').style.width=(b?a/b*100:0)+'%'};
   const ld=(f,k)=>new Promise((res,rej)=>L.load(f,g=>{ASSET[k]=g;res()},e=>{prog[k]=[e.loaded,e.total];upd()},rej));
   ASSET.flip=[true,false];
-  Promise.all([ld('models/Soldier.glb','sol'),ld('models/Xbot.glb','bot')]).then(()=>{setupAllies();G.allies.forEach(a=>setPose(a,'ready',4,.5));showScreen('title')})
+  Promise.all([ld('models/Soldier.json','sol'),ld('models/Xbot.json','bot')]).then(()=>{setupAllies();G.allies.forEach(a=>setPose(a,'ready',4,.5));showScreen('title')})
    .catch(err=>{$('#ldTxt').textContent='모델을 불러오지 못했습니다. 새로고침해 주세요.'})})();
 }
 
