@@ -1,0 +1,42 @@
+name: Fetch CC0 SFX
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fetch-sfx.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download CC0 packs (Kenney, qubodup via OpenGameArt)
+        run: |
+          mkdir -p sfx && cd sfx
+          dl(){ curl -fL --retry 2 -m 180 -A "Mozilla/5.0" -o "$2" "$1" && echo "OK $2 $(stat -c%s "$2")" || echo "FAIL $1"; }
+          dl https://opengameart.org/sites/default/files/sci-fi_sounds.zip scifi.zip
+          dl https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip rpg.zip
+          dl https://opengameart.org/sites/default/files/qubodupImpact.7z impact.7z
+          dl https://opengameart.org/sites/default/files/kenney_impactsounds.zip impactk.zip
+          dl https://opengameart.org/sites/default/files/impact_sounds.zip impactk2.zip
+          for z in *.zip; do [ -s "$z" ] && unzip -qo "$z" -d "${z%.zip}" || true; done
+          for z in *.7z; do [ -s "$z" ] && 7z x -y -o"${z%.7z}" "$z" >/dev/null || true; done
+          find . -type f \( -iname '*.ogg' -o -iname '*.wav' -o -iname '*.mp3' -o -iname '*.flac' \) | sort > ../list.txt
+          wc -l ../list.txt; head -300 ../list.txt
+      - name: Normalize to ogg
+        run: |
+          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p out
+          while IFS= read -r f; do n=$(echo "$f" | sed 's#^\./##; s#[/ ]#_#g; s#\.[^.]*$##'); ffmpeg -nostdin -loglevel error -y -i "sfx/$f" -ac 2 -ar 44100 -c:a libvorbis -q:a 5 "out/$n.ogg" || true; done < list.txt
+          ls out | wc -l; (cd out && ls) > out-list.txt
+          zip -qr sfx-pack.zip out
+      - name: Publish as pre-release (does not affect app updates)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete sfx-pack -y --cleanup-tag -R "${{ github.repository }}" || true
+          gh release create sfx-pack sfx-pack.zip list.txt out-list.txt -R "${{ github.repository }}" --prerelease \
+            --title "CC0 SFX source pack" --notes "Kenney (kenney.nl) / qubodup CC0 sound packs from OpenGameArt.org"
