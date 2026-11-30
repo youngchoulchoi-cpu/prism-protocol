@@ -1,0 +1,23 @@
+name: tripo-chars
+on:
+  push:
+    paths: ['tripo/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate rigged characters with Tripo
+        env:
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+        run: python3 tripo/gen.py
+      - name: Publish char-pack release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view char-pack >/dev/null 2>&1 || gh release create char-pack --title "char-pack" --notes "Tripo-generated rigged characters (Mixamo bones)" --prerelease
+          gh release upload char-pack out/*.glb --clobber

@@ -1613,7 +1613,7 @@ function finish(win){
   const pool=win?G.xpPool+40+G.stage*12:Math.round(G.xpPool*.4);
   const rows=G.allies.map((u,i)=>{const amt=Math.round(pool*(u.dead?.5:1)),ups=grantXp(i,amt),c=SV.ch[i],need=needXp(c.lv);
     return '<div class="rrow pr" style="--c:'+u.css+'"><div class="lu">'+(ups?'▲ LEVEL UP':'')+'</div><div class="pimg"><img src="'+portraitOf(u)+'" alt=""><em>Lv.'+c.lv+'</em></div><div class="xb"><i style="width:'+Math.min(100,(c.xp||0)/need*100)+'%"></i></div><small>Exp +'+amt+'</small></div>'}).join('');
-  const nd=G.allies.filter(u=>u.dead).length,stars=win?(nd===0?(G.turn<=6?3:2):1):0;SV.stars=SV.stars||[];if(stars>(SV.stars[G.stage]||0)){SV.stars[G.stage]=stars;save()}constel=Math.round(((performance.now()-(G.t0||performance.now()))/1000));
+  const nd=G.allies.filter(u=>u.dead).length,stars=win?(nd===0?(G.turn<=6?3:2):1):0;SV.stars=SV.stars||[];if(stars>(SV.stars[G.stage]||0)){SV.stars[G.stage]=stars;save()}const el=Math.round(((performance.now()-(G.t0||performance.now()))/1000));
   const loot=rollLoot(win);save();
   const bestR=loot.items.reduce((a,b)=>Math.max(a,b.r),-1);later(1600,()=>{$('#loot').innerHTML=(win?chestHTML(bestR>=3?2:bestR>=1||loot.rune.length?1:0):'')+lootHTML(loot);$('#lootT').hidden=!$('#loot').innerHTML;$('#resHead').innerHTML=win?wingsSVG()+starsHTML(stars):'';$('#resMeta').innerHTML='<span>'+st.id+'</span><span>⏱ '+String(Math.floor(el/60)).padStart(2,'0')+':'+String(el%60).padStart(2,'0')+'</span><span>⇄ '+G.turn+'턴</span>';$('#resT').textContent=win?'승리':'패배';$('#resT').style.setProperty('--c',win?'#7dffb0':'#ff4d6d');$('#resRows').innerHTML=rows;
     $('#resGo').textContent=win?'계속':'작전 지도로';$('#resRetry').hidden=win;showScreen('result');

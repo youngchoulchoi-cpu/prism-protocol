@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['.github/workflows/fetch-sfx.yml', '.github/workflows/fetch-models.yml']
+    paths-ignore: ['.github/workflows/fetch-sfx.yml', '.github/workflows/fetch-models.yml', '.github/workflows/tripo-chars.yml', 'tripo/**']
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,14 @@ jobs:
             curl -fsL -A "Mozilla/5.0" -e "https://taira-komori.net/attack01kr.html" "https://taira-komori.net/sound_os2/attack01/$n.mp3" -o "app/src/main/assets/www/sfx2/$n.mp3" || rm -f "app/src/main/assets/www/sfx2/$n.mp3"
           done
           ls app/src/main/assets/www/sfx2 | wc -l
+
+      - name: Fetch Tripo character pack if it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/main/assets/www/models/chars
+          gh release download char-pack -p '*.glb' -D app/src/main/assets/www/models/chars --clobber || echo "no char-pack yet"
+          ls app/src/main/assets/www/models/chars
 
       - name: Build debug APK
         run: gradle assembleDebug -Pvc=${{ github.run_number }} --no-daemon --stacktrace
