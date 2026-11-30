@@ -1,10 +1,13 @@
-import json,os,sys,time,urllib.request
+import json,os,sys,time,urllib.request,urllib.error
 K=os.environ.get('TRIPO_API_KEY','').strip()
 if not K: sys.exit('TRIPO_API_KEY secret is not set')
 B='https://api.tripo3d.ai/v2/openapi'
 def req(path,body=None):
-    r=urllib.request.Request(B+path,data=json.dumps(body).encode() if body else None,headers={'Authorization':'Bearer '+K,'Content-Type':'application/json'},method='POST' if body else 'GET')
-    with urllib.request.urlopen(r,timeout=60) as f: d=json.load(f)
+    r=urllib.request.Request(B+path,data=json.dumps(body).encode() if body else None,headers={'Authorization':'Bearer '+K,'Content-Type':'application/json','User-Agent':'prism-protocol-ci/1.0','Accept':'application/json'},method='POST' if body else 'GET')
+    try:
+        with urllib.request.urlopen(r,timeout=60) as f: d=json.load(f)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError('HTTP %s %s'%(e.code,e.read()[:400]))
     if d.get('code')!=0: raise RuntimeError(d)
     return d['data']
 def run(body,limit=1500):
@@ -16,6 +19,9 @@ def run(body,limit=1500):
     raise RuntimeError('timeout '+tid)
 def url(d):
     o=d.get('output',{});return o.get('pbr_model') or o.get('model') or o.get('base_model')
+print('key prefix ok:',K.startswith('tsk_'),'len',len(K))
+try: print('balance',req('/user/balance'))
+except Exception as e: print('balance check failed',e)
 os.makedirs('out',exist_ok=True);bad=[]
 for j in json.load(open('tripo/jobs.json')):
     try:
