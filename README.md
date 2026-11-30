@@ -37,3 +37,5 @@
 - 효과음 녹음 소스: Kenney (kenney.nl) RPG Audio·Sci-Fi Sounds, qubodup Impact — 모두 CC0 (OpenGameArt.org)
 - 렌더링: three.js r128 (MIT)
 - 폰트: Orbitron (SIL OFL)
+
+- Weapon models: Poly Haven (polyhaven.com), CC0 — antique katana, machete, antique estoc, ornate war hammer, sledgehammer, ornate medieval mace, bolt action rifle
