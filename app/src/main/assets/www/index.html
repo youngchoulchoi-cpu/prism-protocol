@@ -324,6 +324,7 @@ body[data-s=bag] #bag{display:flex}#bag{flex-direction:column;justify-content:fl
 .bdh{display:flex;gap:12px;align-items:center;margin-bottom:8px}.bdh img{width:72px;height:72px;border-radius:8px;box-shadow:0 0 14px var(--c)}.bdh b{display:block;font-size:16px;color:var(--c)}.bdh small{display:block;font-size:11.5px;color:var(--mut)}.rwt{color:#ffd166!important;font-weight:900}
 .bcmp{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12.5px;color:#c8d4ee;margin:6px 0}.bcmp small{width:100%;color:var(--mut);font-size:11.5px}.bcmp b{color:#fff}.bcmp i{font-style:normal;font-size:11px;margin-left:3px}.bcmp i.up{color:#5aff8a}.bcmp i.dn{color:#ff6b86}
 .bulk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mut)}.bulk span{flex:1 1 100%}.bulk .ib{flex:1;height:34px}
+#repBar #repNext{background:linear-gradient(180deg,#9ff8ff,#18b4d6);color:#02161d}#repBar #repNext.off{background:#2a3048;color:#9fb0d4}
 </style>
 </head>
 <body>
@@ -347,7 +348,7 @@ body[data-s=bag] #bag{display:flex}#bag{flex-direction:column;justify-content:fl
 </div></div>
 <div id="banner"></div>
 <div id="order"></div>
-<div id="repBar"><div class="rc" id="repN">0</div><button id="repStop">반복 중지</button></div>
+<div id="repBar"><div class="rc" id="repN">0</div><button id="repNext">다음 스테이지 ▶ ON</button><button id="repStop">자동 중지</button></div>
 <div id="setp" hidden><b>설정</b><button class="ib" id="sQ"></button><button class="ib" id="sH"></button><button class="ib" id="sG"></button><button class="ib" id="mus"></button><button class="ib" id="sX">닫기</button></div>
 <div class="scr" id="tap"><div class="tapIn"><h1>PRISM PROTOCOL</h1><p>프리즘 프로토콜</p><b>화면을 터치하여 시작</b></div></div>
 <div class="scr" id="loading"><div><h1>PRISM PROTOCOL</h1><div class="ldb"><i id="ldBar"></i></div><div id="ldTxt">캐릭터 모델 불러오는 중…</div></div></div>
@@ -437,7 +438,7 @@ const PROG=[[50,0],[46,1],[43,0],[45,1]];
 const TBARS=[[50,0],[46,1],[53,1],[48,1],[55,0],[46,1],[57,1],[57,1]];
 const TMEL=[[0,74,6],[6,77,2],[8,81,8],[16,79,4],[20,77,4],[24,74,8],[32,72,6],[38,74,2],[40,77,8],[48,76,8],[56,79,8],[64,81,6],[70,82,2],[72,81,4],[76,79,4],[80,77,8],[88,74,8],[96,76,6],[102,77,2],[104,76,4],[108,73,4],[112,69,16]];
 function setSong(n){if(A.song===n)return;A.song=n;A.step=0;if(A.ctx)A.next=A.ctx.currentTime+.08}
-const stepDur=()=>60/(A.song==='title'?76:A.song==='battle'?(A.boss?156:150):100)/4;
+const stepDur=()=>60/(A.song==='title'?128:A.song==='battle'?(A.boss?156:150):100)/4;
 const BBARS=[[38,0],[34,1],[36,1],[38,0],[43,0],[34,1],[33,1],[33,1]];
 const BMEL=[[0,74,6],[6,77,2],[8,76,4],[12,74,4],[16,72,6],[22,74,2],[24,77,8],[32,76,6],[38,79,2],[40,81,4],[44,79,4],[48,77,6],[54,76,2],[56,74,8],
   [64,79,4],[68,77,4],[72,74,4],[76,70,4],[80,72,6],[86,74,2],[88,77,8],[96,76,4],[100,73,4],[104,76,4],[108,79,4],[112,81,12],[124,73,4]];
@@ -469,7 +470,24 @@ function lead(n,t,dur,D){const C=A.ctx,f=mtof(n),g=C.createGain(),lp=C.createBiq
   lfo.frequency.value=5.4;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.009,t+.35);lfo.connect(lg);
   for(const[ty,dt]of[['sawtooth',-7],['square',7],['sawtooth',1200]]){const o=C.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;lg.connect(o.frequency);const og=C.createGain();og.gain.value=dt===1200?.25:1;o.connect(og);og.connect(lp);o.start(t);o.stop(t+dur+.7)}
   lfo.start(t);lfo.stop(t+dur+.7);o1('sine',f*2,t,.01,dur*.9,.014,D)}
-function playTitle(s,t){const loop=Math.floor(s/128),st=s%128,bar=Math.floor(st/16),b16=st%16,[r,mj]=TBARS[bar],ch=[r,r+(mj?4:3),r+7],D=A.mus,sd=stepDur();
+const SWB=[[45,0],[41,1],[48,1],[43,1],[45,0],[41,1],[48,1],[43,1]];
+const SWM=[[0,76,3],[3,76,1],[4,79,2],[6,81,2],[8,79,4],[12,76,4],[16,77,3],[19,77,1],[20,81,2],[22,84,2],[24,81,6],[30,79,2],[32,79,3],[35,79,1],[36,84,2],[38,86,2],[40,84,4],[44,83,4],[48,83,6],[54,81,2],[56,79,8],
+  [64,88,2],[66,86,2],[68,84,4],[72,81,4],[76,84,4],[80,86,2],[82,84,2],[84,81,4],[88,77,8],[96,79,2],[98,81,2],[100,84,4],[104,88,4],[108,86,4],[112,88,8],[120,91,4],[124,88,4]];
+function playTitle(s,t){const D=A.mus,sd=stepDur(),loop=Math.floor(s/128),st=s%128,bar=Math.floor(st/16),b=st%16,[r,mj]=SWB[bar],ch=[r+12,r+12+(mj?4:3),r+19,r+24],drums=loop>0||bar>=2,full=loop>0;
+  if(b===0){for(const n of ch)for(const dt of[-9,9]){const o=A.ctx.createOscillator(),g=A.ctx.createGain(),f=A.ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=mtof(n+12);o.detune.value=dt;f.type='lowpass';
+      f.frequency.setValueAtTime(loop===0&&bar<2?500+bar*700:2200,t);f.Q.value=.8;o.connect(f);f.connect(g);g.connect(D);g.connect(A.rev);const v=.016;g.gain.setValueAtTime(.0001,t);
+      for(let q=0;q<4;q++){const tq=t+q*sd*4;g.gain.setValueAtTime(.0001,tq);g.gain.exponentialRampToValueAtTime(v,tq+sd*1.6)}g.gain.exponentialRampToValueAtTime(.0001,t+sd*16);o.start(t);o.stop(t+sd*16+.05)}}
+  if(drums){if(b%4===0){o1('sine',140,t,.001,.3,1,D,40);nz(t,.001,.015,.3,D,'highpass',4000)}
+    if(b===4||b===12){nz(t,.002,.2,.5,D,'bandpass',1500,.7,900);nz(t,.002,.6,.18,A.rev,'bandpass',1800,.7);o1('triangle',190,t,.001,.08,.25,D,140)}
+    if(b%4===2)nz(t,.002,.12,.14,D,'highpass',7000);if(full)nz(t,.001,.02,.05,D,'highpass',9500)}
+  if(drums&&b%2===0){const n=r-12+(b%4===2?12:0);o1('sawtooth',mtof(n),t,.003,sd*1.6,.08,D,0,['lowpass',full?900:650,5])}
+  {const pat=[0,1,2,3,2,1,0,1,2,3,2,3,1,2,3,2],n=ch[pat[b]]+(b>=8&&full?12:0);o1('square',mtof(n+12),t,.002,sd*.8,full?.03:.022,A.arp,0,['lowpass',3600,2]);o1('sawtooth',mtof(n+12)*1.004,t,.002,sd*.6,.012,D)}
+  if(full)for(const[ms,n,l]of SWM)if(ms===st)lead(n-12,t,sd*l,D);
+  if(full&&(st===60||st===124))nz(t,sd*4,.1,.16,D,'highpass',800,1,12000);
+  if(full&&b===14&&bar%2){o1('sawtooth',2400,t,.002,.35,.03,A.arp,180,['bandpass',1800,4])}
+  if(st===0&&loop>0)nz(t,.001,1.6,.2,A.rev,'highpass',5000);
+}
+function playTitleOld(s,t){const loop=Math.floor(s/128),st=s%128,bar=Math.floor(st/16),b16=st%16,[r,mj]=TBARS[bar],ch=[r,r+(mj?4:3),r+7],D=A.mus,sd=stepDur();
   if(b16===0){ch.concat([r+12]).forEach(n=>choir(n+12,t,sd*16,.11,D));o1('sine',mtof(r-12),t,.6,sd*15,.2,D);o1('triangle',mtof(r-24),t,.4,sd*15,.12,D);
     if(loop>0||bar>=4)ch.forEach(n=>{o1('sawtooth',mtof(n),t,.06,.9,.03,D,0,['lowpass',1400,1.5]);o1('sawtooth',mtof(n)*1.005,t,.06,.9,.02,D,0,['lowpass',900,1])})}
   const taiko=v=>{o1('sine',92,t,.003,.7,.85*v,D,44);o1('sine',140,t,.002,.25,.35*v,D,70);nz(t,.002,.3,.5*v,D,'lowpass',650)};
@@ -1095,19 +1113,9 @@ function buildGear(def,enemy,X){
   const H=P('Head'),HA=(o,x,y,z)=>A(Bn.Head,o,H.clone().add(V(x,y,z)));
   const ears=()=>{for(const s of[-1,1])HA(mk(B(.02,.06,.07),g),s*.105,.11,0)};
   switch(set){
-    case 'light':core();pauld(-1,.85);pauld(1,.85);gaunt(-1);gaunt(1);legs(1,false);belt();pack(.85,2);ears();
-      {const c=mk(TB(.018,.17,.22,.1,1),armM);c.rotation.x=-.35;HA(c,0,.25,-.03)}cape(.44,1.08,0x0f1a2e);break;
-    case 'sniper':core(.8);pauld(1,.9);gaunt(-1,.9);legs(.9,false);belt();
-      {const hs=mk(new THREE.TorusGeometry(.115,.012,8,28,Math.PI),M.jt);HA(hs,0,.1,-.01);for(const s of[-1,1]){const ec=mk(CY(.04,.035,14),armM);ec.rotation.z=Math.PI/2;HA(ec,s*.112,.08,0)}
-       const mo=mk(new THREE.TorusGeometry(.028,.006,8,20),g);HA(mo,-.04,.085,.115);HA(mk(new THREE.CircleGeometry(.026,18),new THREE.MeshPhysicalMaterial({color:def.col,transparent:true,opacity:.35,roughness:0,metalness:0,clearcoat:1})),-.04,.085,.117);
-       const an=mk(CY(.005,.24,5),M.jt);an.rotation.z=-.25;HA(an,.13,.2,-.02);HA(mk(SP(.016),g),.16,.32,-.02)}
-      {const bp=new THREE.Group();for(let i=0;i<3;i++){add(bp,CY(.035,.24,12),M.fr,(i-1)*.08,0,0);add(bp,CY(.012,.22,8),g,(i-1)*.08,0,.03)}add(bp,B(.28,.04,.08),armM,0,.13,0);A(Bn.Spine2,bp,P('Spine2').add(V(0,-.02,-.16)))}
-      {const k=P('LeftUpLeg'),hl=mk(TB(.07,.16,.05),M.fr);A(Bn.LeftUpLeg,hl,k.clone().add(V(.1,-.12,0)))}
-      cape(.34,.55,0x1d1430,'Hips',V(0,.06,-.13));break;
-    case 'heavy':core(1.3);pauld(-1,1.55);pauld(1,1.55);gaunt(-1,1.3);gaunt(1,1.3);legs(1.3,true);belt();pack(1.25,4);
-      {const cp=mk(TB(.36,.28,.08,1.1,.85),armM);cp.rotation.x=-.12;A(Bn.Spine2,cp,P('Spine2').add(V(0,.02,.17)));A(Bn.Spine2,mk(B(.26,.014,.014),g),P('Spine2').add(V(0,-.07,.215)))}
-      {const dm=mk(new THREE.SphereGeometry(.15,20,12,0,Math.PI*2,0,Math.PI*.55),armM);dm.scale.set(1.05,1.05,1.15);HA(dm,0,.1,0);HA(mk(B(.16,.02,.02),g),0,.085,.155);
-       for(const s of[-1,1]){const hn=mk(new THREE.ConeGeometry(.035,.2,6),M.acc);hn.rotation.z=s*-.7;HA(hn,s*.14,.2,-.02)}}break;
+    case 'light':core(.7);cape(.42,1.02,0x0f1a2e);break;
+    case 'sniper':core(.6);cape(.32,.5,0x1d1430,'Hips',V(0,.06,-.13));break;
+    case 'heavy':core(1);break;
     case 'knight':core();pauld(-1,1.2,3);pauld(1,1.2,3);gaunt(-1,1.1);gaunt(1,1.1);legs(1.1,true);belt();pack(1,2);
       if(v===0)for(const s of[-1,1]){const hn=mk(new THREE.ConeGeometry(.032,.26,6),M.acc);hn.rotation.z=s*-.9;HA(hn,s*.16,.2,-.02)}
       if(v===1){const c=mk(TB(.02,.26,.3,.1,1),g);c.rotation.x=-.3;HA(c,0,.3,-.04);for(const s of[-1,1]){const sp=mk(new THREE.ConeGeometry(.02,.14,5),M.jt);sp.rotation.z=s*-.5;HA(sp,s*.11,.24,0)}}
@@ -1611,9 +1619,12 @@ function finish(win){
     $('#resGo').textContent=win?'계속':'작전 지도로';$('#resRetry').hidden=win;showScreen('result');
     $('#resGo').onclick=async()=>{SF.ui();if(win){await playStory(st.post);if(G.stage===STAGES.length-1&&first){banner('THE END','프리즘 프로토콜 완결','#46f0ff')}}goMap()};
     $('#resRetry').onclick=()=>{SF.ui();startStage(G.stage)};
-    if(G.autoH){if(win){autoEquipAll();G.huntN=(G.huntN||0)+1;$('#repN').textContent=G.huntN;$('#resGo').textContent='반복 사냥 '+G.huntN+'회 완료 · 탭하여 중지';$('#resGo').onclick=()=>{SF.ui();setAutoH(false);goMap()};
-      setTimeout(()=>{if(G.autoH&&scr()==='result')startStage(G.stage)},3200)}else{setAutoH(false);banner('자동 사냥 중지','분대가 쓰러졌습니다','#ff4d6d')}}})}
-function setAutoH(on){G.autoH=on;document.body.classList.toggle('hunting',on);$('#repN').textContent=G.huntN||0;const b=$('#autoH');b.textContent=on?'자동 ON':'자동';b.classList.toggle('on',on);if(!on)G.huntN=0}
+    if(G.autoH){if(win)autoEquipAll();G.huntN=(G.huntN||0)+1;$('#repN').textContent=G.huntN;
+      let nx=G.stage;if(win&&AUTONEXT&&G.stage+1<STAGES.length)nx=G.stage+1;if(!win){nx=Math.max(0,G.stage-1);AUTONEXT=false;updRepNext()}
+      $('#resGo').textContent=(win?(nx>G.stage?'다음 스테이지 '+STAGES[nx].id+' 자동 출격':'같은 스테이지 반복'):'패배 · 이전 스테이지 '+STAGES[nx].id+'에서 사냥')+' · 탭하여 중지';$('#resGo').onclick=()=>{SF.ui();setAutoH(false);goMap()};
+      setTimeout(()=>{if(G.autoH&&scr()==='result'){MAPCH=-1;startStage(nx)}},3200)}})}
+let AUTONEXT=localStorage.getItem('pp_next')!=='0';function updRepNext(){$('#repNext').textContent='다음 스테이지 ▶ '+(AUTONEXT?'ON':'OFF');$('#repNext').classList.toggle('off',!AUTONEXT)}
+function setAutoH(on){G.autoH=on;if(on)updRepNext();document.body.classList.toggle('hunting',on);$('#repN').textContent=G.huntN||0;const b=$('#autoH');b.textContent=on?'자동 ON':'자동';b.classList.toggle('on',on);if(!on)G.huntN=0}
 
 /* ================= STORY ================= */
 function focusSpeaker(s){const u=G.allies.find(a=>a.name===s);if(u){const p=u.mesh.position;camPos.set(p.x+1.1,1.9,p.z-3.1);camLook.set(p.x,1.55,p.z)}else{camPos.set(0,4.5,10);camLook.set(0,1.4,0)}}
@@ -2174,6 +2185,7 @@ $('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if
 $('#skills').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const p=G.plan[G.sel];p.sk=G.opts[+b.dataset.k];SF.ui();
   if(p.sk.type==='guard'){p.tgt=null;G.mode=null;const nx=G.plan.findIndex((q,j)=>j>G.sel&&q&&!q.dis);if(nx>=0)G.sel=nx}else G.mode='target';renderPanel();drawLines()});
 $('#go').onclick=execute;
+$('#repNext').onclick=()=>{SF.ui();AUTONEXT=!AUTONEXT;try{localStorage.setItem('pp_next',AUTONEXT?'1':'0')}catch(e){}updRepNext();popupScreen(AUTONEXT?'승리하면 다음 스테이지로 자동 진행':'같은 스테이지를 반복 사냥')};
 $('#repStop').onclick=()=>{SF.ui();setAutoH(false);banner('반복 사냥 중지','수동 조작으로 전환','#ffd166');if(scr()==='result')goMap()};
 $('#autoH').onclick=()=>{SF.ui();setAutoH(!G.autoH);banner(G.autoH?'자동 사냥':'자동 사냥 해제',G.autoH?'스킬 자동 선택 · 승리 시 같은 스테이지 반복':'수동 조작으로 전환','#ffd166');if(G.autoH&&G.phase==='plan'&&scr()==='battle'){autoAssign(true);execute()}};
 $('#auto').onclick=()=>{if(G.phase!=='plan')return;autoAssign(true);SF.ui();renderPanel();drawLines()};
