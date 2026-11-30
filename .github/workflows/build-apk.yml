@@ -24,6 +24,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Fetch Taira Komori SFX into the APK only (not committed; site terms forbid redistributing the raw files)
+        run: |
+          mkdir -p app/src/main/assets/www/sfx2
+          for n in short_punch1 punch2a punch2b punch2c middle_punch1 middle_punch2 middle_punch3 heavy_punch1 heavy_punch2 heavy_punch3 heavy_punch4 heavy_punch5 punch31 kick1 kick2 middle_kick jab straight_punch knocking_out knocking_out_three damage1 damage2 damage3 damage4 damage5 damage6 damage7 knocking_a_wall hitting1 striking defense1 swish1_1 swish1_2 swish1_3 swish1_4 swish2_1 swish2_2 swish2_3 swing1 swing2 swing3 swing4 kungfu_wind1 kungfu_wind2 kungfu_wind3 kungfu_wind4 attack1 attack2 attack3 slash_attack1 slash_attack2 slash_attack3 final_attack; do
+            curl -fsL -A "Mozilla/5.0" -e "https://taira-komori.net/attack01kr.html" "https://taira-komori.net/sound_os2/attack01/$n.mp3" -o "app/src/main/assets/www/sfx2/$n.mp3" || rm -f "app/src/main/assets/www/sfx2/$n.mp3"
+          done
+          ls app/src/main/assets/www/sfx2 | wc -l
+
       - name: Build debug APK
         run: gradle assembleDebug -Pvc=${{ github.run_number }} --no-daemon --stacktrace
 

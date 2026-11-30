@@ -39,3 +39,4 @@
 - 폰트: Orbitron (SIL OFL)
 
 - Weapon models: Poly Haven (polyhaven.com), CC0 — antique katana, machete, antique estoc, ornate war hammer, sledgehammer, ornate medieval mace, bolt action rifle
+- Hit/swing SFX: Taira Komori (taira-komori.net), fetched at build time into the APK only
